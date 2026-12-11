@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlowPPO: Proximal Policy Optimization for Deterministic Flow Models</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <meta name="description" content="FlowPPO: Critic-free policy optimization of deterministic rectified-flow generators in clean-prediction space via Tweedie-calibrated Gaussian surrogates, symmetric forward continuations, coordinatewise dual clipping, and online micro-group synchronization." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="research-page">
+  <div class="read-progress" id="readProgress"></div>
+
+  <!-- Brand SVG Icons -->
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute">
+    <defs>
+      <symbol id="icon-arxiv" viewBox="0 0 24 24">
+        <path fill="#b31b1b" d="M3.84 1.38a.92.92 0 0 0-.67 1.56l6.76 7.05-6.6 6.89a.92.92 0 1 0 1.33 1.28l6.58-6.86 6.82 7.12a.92.92 0 1 0 1.33-1.28l-6.83-7.13 6.32-6.6a.92.92 0 1 0-1.33-1.28l-6.31 6.58L4.5 1.66a.92.92 0 0 0-.66-.28Z"/>
+        <path fill="#6d6e71" opacity=".88" d="M19.86 1.54a1.05 1.05 0 0 0-.77.33L12.1 9.15l1.46 1.52 7.05-7.35a1.05 1.05 0 0 0-.75-1.78ZM10.48 10.85l-6.95 7.26a1.05 1.05 0 1 0 1.52 1.45l6.94-7.24-1.51-1.47Z"/>
+      </symbol>
+      <symbol id="icon-github" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
+      </symbol>
+      <symbol id="icon-hf" viewBox="0 0 24 24">
+        <circle cx="12" cy="11.5" r="8.6" fill="#ffd21e" stroke="#181a1f" stroke-width="1.35"/>
+        <circle cx="9.2" cy="9.8" r="1.15" fill="#181a1f"/>
+        <circle cx="14.8" cy="9.8" r="1.15" fill="#181a1f"/>
+        <ellipse cx="7.4" cy="11.7" rx="1.25" ry=".75" fill="#ff9d00" opacity=".65"/>
+        <ellipse cx="16.6" cy="11.7" rx="1.25" ry=".75" fill="#ff9d00" opacity=".65"/>
+        <path d="M8.8 13.1c.8 1.55 2.05 2.2 3.2 2.2s2.4-.65 3.2-2.2" fill="none" stroke="#181a1f" stroke-width="1.35" stroke-linecap="round"/>
+        <path d="M4.2 15.2c-1.15-.1-1.95.6-1.85 1.6.1.9.95 1.65 2.2 1.95l2.75.6c.8.18 1.4-.35 1.35-1.15-.05-.75-.65-1.25-1.45-1.45l-1.5-.4" fill="#ffd21e" stroke="#181a1f" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M19.8 15.2c1.15-.1 1.95.6 1.85 1.6-.1.9-.95 1.65-2.2 1.95l-2.75.6c-.8.18-1.4-.35-1.35-1.15.05-.75.65-1.25 1.45-1.45l1.5-.4" fill="#ffd21e" stroke="#181a1f" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="icon-cite" viewBox="0 0 24 24">
+        <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M10 11H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3a1 1 0 0 1 1 1v7a4 4 0 0 1-4 4m14-6h-4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3a1 1 0 0 1 1 1v7a4 4 0 0 1-4 4"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- Sticky Worldbench Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#top">Worldbench</a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="#studio" data-zh="方法动画">Method</a>
+        <a href="#overview" data-zh="概览">Overview</a>
+        <a href="#benchmarks" data-zh="榜单">Benchmarks</a>
+        <a href="#prefix" data-zh="前缀同步">Prefix Sync</a>
+        <a href="#mechanisms" data-zh="双裁剪">Mechanisms</a>
+        <a href="#transfer" data-zh="迁移与人工">Transfer</a>
+        <a href="#examples" data-zh="案例">Examples</a>
+      </nav>
+      <div class="header-actions">
+        <div class="language-toggle" aria-label="Language toggle">
+          <button type="button" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-lang="zh" aria-pressed="false">中文</button>
+        </div>
+        <div class="more-research" id="moreResearch">
+          <button type="button" class="more-research-toggle" id="moreResearchBtn" aria-expanded="false" aria-controls="moreResearchMenu">
+            <span data-zh="更多研究">More research</span>
+            <svg viewBox="0 0 12 12"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <nav class="more-research-links" id="moreResearchMenu" hidden>
+            <a href="https://worldbench.github.io/Rethinking-OPD-DM/" target="_blank" rel="noopener"><span>Rethinking-OPD-DM</span><span>↗</span></a>
+            <a href="https://diffusionopsd.github.io/" target="_blank" rel="noopener"><span>DiffusionOPSD</span><span>↗</span></a>
+            <a href="https://danceopd.github.io/" target="_blank" rel="noopener"><span>DanceOPD</span><span>↗</span></a>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Fixed Left Floating Contents Rail -->
+  <aside class="contents" aria-label="Page contents">
+    <div class="contents-title" data-zh="目录">CONTENTS</div>
+    <a href="#studio" data-zh="交互方法动画">Interactive Method</a>
+    <a href="#overview" data-zh="概览与框架图">Overview &amp; Figures</a>
+    <a href="#benchmarks" data-zh="15 任务榜单">15-Task Benchmarks</a>
+    <a href="#prefix" data-zh="前缀漂移同步">Prefix Drift</a>
+    <a href="#mechanisms" data-zh="双裁剪与消融">Dual-Clip &amp; Ablations</a>
+    <a href="#transfer" data-zh="迁移与人类评测">Human &amp; OOD</a>
+    <a href="#examples" data-zh="逐像素对比">Qualitative Examples</a>
+    <a href="#citation" data-zh="引用">Citation</a>
+  </aside>
+
+  <main id="top">
+    <div class="wrap">
+      <!-- Clean Editorial Hero (Zero Eyebrow Clutter) -->
+      <section class="hero" aria-labelledby="paper-title">
+        <h1 id="paper-title">FlowPPO: Proximal Policy Optimization for Deterministic Flow Models</h1>
+        <p class="hero-subtitle" data-zh="在不注入 rollout 随机噪声、不反向传播穿过生成器的前提下，如何在确定性 ODE 流模型上直接执行 PPO？<strong>FlowPPO</strong> 通过 Tweedie 校准的干净潜空间高斯代理、对称前向延续验证、逐坐标双裁剪与在线微组同步给出了统一解。">
+          How do we run PPO on strictly deterministic ODE flows without injecting rollout noise or backpropagating through the generator? <strong>FlowPPO</strong> wraps clean-latent predictions in a Tweedie-calibrated Gaussian surrogate, verifies symmetric forward continuations, dual-clips per coordinate, and refreshes early prefixes online.
+        </p>
+
+        <p class="authors">
+          Wei Chow<sup>1</sup>, Xiongwei Zhu<sup>2</sup>, Lingdong Kong<sup>1</sup>, XiuYu Zhang<sup>1</sup>, Jingxi Duan<sup>3</sup>, Xian Sun<sup>4</sup>, Yingshuo Wang<sup>5</sup>, Qinyi Shen<sup>6</sup>, Alan Liang<sup>1</sup>, Dongyue Lu<sup>1</sup>, Yifei Dong<sup>7</sup>, Guian Fang<sup>1</sup>, Shengqiong Wu<sup>8</sup>, Jiayi Lyu<sup>1</sup>, Leigang Qu<sup>1,†</sup>, Tat-Seng Chua<sup>1</sup>
+        </p>
+
+        <div class="institution-logos" role="group" aria-label="Affiliated institutions">
+          <span class="institution-logo" title="National University of Singapore"><sup>1</sup><img src="assets/logos/logo-nus.png" alt="NUS" /></span>
+          <span class="institution-logo" title="Nanyang Technological University"><sup>3</sup><img src="assets/logos/logo-ntu.png" alt="NTU" /></span>
+          <span class="institution-logo" title="Duke University"><sup>4</sup><img src="assets/logos/logo-duke.jpg" class="logo-duke" alt="Duke" /></span>
+          <span class="institution-logo" title="University of California, Berkeley"><sup>5</sup><img src="assets/logos/logo-ucb.png" alt="UC Berkeley" /></span>
+          <span class="institution-logo" title="City University of Hong Kong"><sup>6</sup><img src="assets/logos/logo-cityu.png" class="logo-cityu" alt="CityUHK" /></span>
+          <span class="institution-logo" title="University of Washington"><sup>7</sup><img src="assets/logos/logo-uw.png" alt="UW" /></span>
+          <span class="institution-logo" title="University of Oxford"><sup>8</sup><img src="assets/logos/logo-oxford.png" alt="Oxford" /></span>
+        </div>
+
+        <div class="affiliations-line">
+          <span><sup>1</sup>NUS</span>
+          <span><sup>2</sup>Independent Researcher</span>
+          <span><sup>3</sup>NTU</span>
+          <span><sup>4</sup>Duke</span>
+          <span><sup>5</sup>UC Berkeley</span>
+          <span><sup>6</sup>CityUHK</span>
+          <span><sup>7</sup>UW</span>
+          <span><sup>8</sup>Oxford</span>
+          <span><sup>†</sup>Corresponding author</span>
+        </div>
+
+        <div class="resource-links">
+          <span class="resource-link is-muted" title="Preprint link coming soon">
+            <svg><use href="#icon-arxiv"/></svg>
+            <span data-zh="arXiv · 即将上线">arXiv · Coming soon</span>
+          </span>
+          <a class="resource-link" href="https://github.com/worldbench/FlowPPO" target="_blank" rel="noopener">
+            <svg><use href="#icon-github"/></svg>
+            <span data-zh="代码仓库">Code</span>
+          </a>
+          <a class="resource-link" href="https://huggingface.co/WeiChow/FlowPPO" target="_blank" rel="noopener">
+            <svg><use href="#icon-hf"/></svg>
+            <span data-zh="权重 (7 个 LoRA)">Checkpoints (7 LoRAs)</span>
+          </a>
+          <a class="resource-link" href="#citation">
+            <svg><use href="#icon-cite"/></svg>
+            <span>BibTeX</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- CROWN JEWEL: 60fps Live Interactive FlowPPO Method Animation Studio -->
+      <section id="studio" aria-label="Interactive FlowPPO ODE animation">
+        <div class="ode-studio">
+          <div class="studio-topbar">
+            <div class="studio-left">
+              <button type="button" class="play-btn" id="studioPlayBtn">⏸ Pause</button>
+              <div class="dark-seg" id="studioModeSeg">
+                <button type="button" data-mode="online" aria-pressed="true">FlowPPO (Online Sync)</button>
+                <button type="button" data-mode="frozen" aria-pressed="false">Frozen Prefix</button>
+                <button type="button" data-mode="sde" aria-pressed="false">Stochastic SDE</button>
+              </div>
+            </div>
+            <div class="dark-seg" id="studioBackboneSeg">
+              <button type="button" data-val="sd35" aria-pressed="true">SD3.5-M · 40-step</button>
+              <button type="button" data-val="zimage" aria-pressed="false">Z-Image · 9-step</button>
+            </div>
+          </div>
+
+          <div class="studio-canvas-wrap" id="studioCanvasWrap">
+            <canvas id="odeCanvas"></canvas>
+            <div class="canvas-hud">
+              <span class="hud-pill"><span class="hud-dot" id="hudDot"></span><span id="hudPhaseText">Phase 1 · Deterministic ODE Prefix</span></span>
+            </div>
+            <div class="canvas-hint" data-zh="点击左侧噪声区投放自定义种子 ε">Click left noise zone to drop a custom seed ε</div>
+          </div>
+
+          <div class="studio-controls">
+            <label class="studio-slider">
+              <span data-zh="探针半径 ρ">Probe ρ</span>
+              <input id="simRho" type="range" min="0" max="3" step="1" value="2" />
+              <code id="simRhoVal">0.10</code>
+            </label>
+            <div class="studio-telemetry">
+              <span id="telScale">s<sub>k</sub>² = <b>0.0303</b></span>
+              <span class="tel-good" id="telAgree">Sign agree <b>93.8%</b></span>
+              <span class="tel-good" id="telRegen">Regen r <b>0.69</b></span>
+              <span id="telCost">Compute <b>11.5h</b></span>
+            </div>
+          </div>
+
+          <!-- Synced 4-Phase Interactive Stepper -->
+          <div class="phase-stepper" id="phaseStepper">
+            <button type="button" class="phase-btn is-active" data-phase="0">
+              <div class="phase-idx">01</div>
+              <div class="phase-name" data-zh="确定性 ODE 前缀">Deterministic ODE</div>
+            </button>
+            <button type="button" class="phase-btn" data-phase="1">
+              <div class="phase-idx">02</div>
+              <div class="phase-name" data-zh="Tweedie 代理校准">Tweedie Surrogate</div>
+            </button>
+            <button type="button" class="phase-btn" data-phase="2">
+              <div class="phase-idx">03</div>
+              <div class="phase-name" data-zh="对称前向延续">Antithetic Probes</div>
+            </button>
+            <button type="button" class="phase-btn" data-phase="3">
+              <div class="phase-idx">04</div>
+              <div class="phase-name" data-zh="双裁剪与在线同步">Dual-Clip &amp; Online Sync</div>
+            </button>
+          </div>
+          <div class="phase-detail-bar">
+            <span id="phaseDescText">Straight noise-free Euler trajectories transport ε ~ N(0, I) to anchor x̄<sub>35</sub> with zero train–test stochasticity mismatch.</span>
+            <span class="phase-formula" id="phaseFormulaText">x<sub>k+1</sub> = x<sub>k</sub> + Δσ<sub>k</sub> v<sub>θ</sub>(x<sub>k</sub>, σ<sub>k</sub>, c)</span>
+          </div>
+        </div>
+
+        <!-- Minimalist Editorial Key Numbers Ribbon -->
+        <div class="kpi-ribbon">
+          <div class="kpi-item kpi-cobalt">
+            <div class="kpi-val">15 / 15</div>
+            <div class="kpi-lbl" data-zh="全任务第一">Top score on all tasks</div>
+            <div class="kpi-sub" data-zh="14 个单奖励专家 + 联合多奖励">14 specialists + joint alignment</div>
+          </div>
+          <div class="kpi-item">
+            <div class="kpi-val">3.0×</div>
+            <div class="kpi-lbl" data-zh="收敛提速">Faster convergence</div>
+            <div class="kpi-sub" data-zh="5.95 GPU-h 追平 OPSDv2；未见 HPSv3 +10.2%">Matches OPSDv2 in 5.95 GPU-h · HPSv3 +10.2%</div>
+          </div>
+          <div class="kpi-item">
+            <div class="kpi-val">−68%</div>
+            <div class="kpi-lbl" data-zh="算力节省">Less training compute</div>
+            <div class="kpi-sub" data-zh="在线微组同步 vs 全量重采样">Online micro-groups vs. full refresh</div>
+          </div>
+          <div class="kpi-item">
+            <div class="kpi-val">&gt; 3.0×</div>
+            <div class="kpi-lbl" data-zh="PickScore 专家盲测胜负比">PickScore specialist W/L</div>
+            <div class="kpi-sub" data-zh="64.5% / 66.0% 胜率 · OCR +12.6 pp">64.5% / 66.0% wins · OCR +12.6 pp</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: Overview & Figures -->
+      <section class="article-section" id="overview">
+        <h2 data-zh="为什么确定性流模型难以直接做 PPO？">Resolving the deterministic ODE–PPO conflict</h2>
+        <p data-zh="跨序列化决策与对齐任务中，PPO 之所以可靠，在于其通过裁剪概率比复用 rollout，在不进行轨迹反向传播的前提下实现稳定更新；对流匹配模型而言，避免穿过整个去噪链反向传播无需缓存各步中间激活，使显存复杂度与采样深度解耦，并直接保留原生确定性 ODE 路径。然而经典 PPO 需要随机转移概率，确定性 ODE 既无随机密度，又只能在终态图像上观测奖励。注入 SDE 噪声会导致训练-推理失配，跨步反传奖励梯度显存高昂，而拟合未验证的局部目标则会忽略下游 DiT 与 VAE 曲率。">
+          Across sequential decision and alignment tasks, Proximal Policy Optimization works reliably because clipped probability ratios reuse rollouts across stable updates without trajectory backpropagation. For flow matching models, avoiding backpropagation through the denoising chain eliminates storing intermediate transformer activations across ODE steps, keeping memory constant in sampling depth and enabling scalable high-resolution alignment on native deterministic ODE paths. Yet likelihood-ratio PPO requires stochastic transition densities, whereas deterministic ODE trajectories lack transition probabilities and observe rewards only at the final image—forcing prior methods into noisy rollouts, memory-heavy multi-step backprop, or unverified local targets.
+        </p>
+
+        <div class="callout">
+          <p data-zh="<strong>核心思路：</strong>将策略优化转移至<strong>干净潜变量预测空间</strong> <code>μ<sub>θ</sub>(x<sub>k</sub>, σ<sub>k</sub>, c) = x<sub>k</sub> − σ<sub>k</sub> v<sub>θ</sub></code>。我们在初始化时以 Tweedie 协方差恒等式一次性校准高斯代理尺度 <code>s<sub>k</sub>²</code>（<code>M = 32</code>，耗时 &lt;7s），沿终端奖励梯度执行两次对称前向延续以验证真实下游收益，再以逐坐标双裁剪和在线微组同步稳定更新 LoRA。">
+            <strong>Core idea:</strong> Move PPO into <strong>clean-latent prediction space</strong> <code>μ<sub>θ</sub>(x<sub>k</sub>, σ<sub>k</sub>, c) = x<sub>k</sub> − σ<sub>k</sub> v<sub>θ</sub></code>. A one-time Tweedie Jacobian calibration (<code>M = 32</code>, &lt;7 s) sets <code>s<sub>k</sub>²</code> without tuning; two antithetic forward continuations verify downstream reward curvature without DiT backprop; coordinatewise dual clipping eliminates second-step quadratic pull; and online micro-group synchronization prevents prefix drift.
+          </p>
+        </div>
+
+        <div class="figure-switcher">
+          <div class="controls" style="margin-bottom:10px;">
+            <div class="segmented" id="paperFigSeg">
+              <button type="button" data-fig="fig1" aria-pressed="true" data-zh="图 1 · 效率、榜单与迁移总览">Figure 1 · Efficiency &amp; Transfer</button>
+              <button type="button" data-fig="fig2" aria-pressed="false" data-zh="图 2 · FlowPPO 算法框架">Figure 2 · Method Architecture</button>
+            </div>
+          </div>
+          <div class="figure-img-wrap">
+            <img id="paperFigImg" src="assets/figures/fig1_reward_gains.png" alt="Figure 1: FlowPPO overview" class="zoomable" data-caption="Figure 1. Alignment efficiency, cross-backbone performance, and zero-shot transfer across SD3.5-M (40-step, 512²) and Z-Image-Turbo (9-step, 1024²)." />
+          </div>
+          <p class="figure-caption" id="paperFigCap">
+            <strong>Figure 1.</strong> Efficiency, cross-backbone gains, and transfer. (a) Multi-task gain versus compute in Appendix F. (b,c) Specialist gains normalized from base to FlowPPO. (d) Human preference and transfer. Click image to zoom.
+          </p>
+        </div>
+      </section>
+
+      <!-- Section: Interactive 15-Task Benchmarks -->
+      <section class="article-section" id="benchmarks">
+        <h2 data-zh="15 项对齐任务全线第一，训练算力降至 1/2 – 1/7.5">Top performance across all 15 tasks at a fraction of the compute</h2>
+        <p data-zh="在 8× NVIDIA A100 80GB GPU 上，围绕 40 步 512² SD3.5-M 与 9 步 1024² Z-Image-Turbo 的 7 个异构视觉奖励（14 项专家 + 1 项 300 轮联合多奖励），统一在 1,000 张 DrawBench 图像上评测 EMA 权重。FlowPPO 在全部 15 项任务上均夺冠，PickScore 最高提升 <strong>+7.6%</strong>、未见 HPSv3 最高提升 <strong>+10.2%</strong>，训练算力降至 <strong>1/2–1/7.5</strong>。">
+          Trained on 8 NVIDIA A100 80GB GPUs and evaluated on 1,000 DrawBench images across 40-step 512² SD3.5-M and 9-step 1024² Z-Image-Turbo, FlowPPO leads every metric across all 14 specialist runs and 300-iteration joint multi-reward alignment—raising PickScore by up to <strong>7.6%</strong> and held-out HPSv3 by up to <strong>10.2%</strong> over the strongest baseline while cutting GPU-hours by <strong>2.0×–7.5×</strong>.
+        </p>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <div>
+              <p class="chart-title" data-zh="15 任务交互榜单与算力前沿">15-task benchmark explorer &amp; compute frontier</p>
+              <p class="chart-subtitle" data-zh="切换柱图、7 轴雷达图或帕累托前沿；点击表格任意基线行即可高亮一对一对比">Switch between normalized gains, 7-axis radar profile, and GPU-hour Pareto frontier; click any table row to compare head-to-head</p>
+            </div>
+          </div>
+
+          <div class="controls">
+            <div class="segmented" id="benchModeSeg">
+              <button type="button" data-mode="bars" aria-pressed="true" data-zh="归一化增益">Normalized Gains</button>
+              <button type="button" data-mode="radar" aria-pressed="false" data-zh="7 轴雷达剖面">7-Axis Radar</button>
+              <button type="button" data-mode="frontier" aria-pressed="false" data-zh="算力帕累托前沿">Wall-Clock Pareto</button>
+            </div>
+            <div class="segmented" id="benchSuiteSeg">
+              <button type="button" data-suite="zimage_spec" aria-pressed="true">Z-Image Specialists (9-step)</button>
+              <button type="button" data-suite="sd35_spec" aria-pressed="false">SD3.5-M Specialists (40-step)</button>
+              <button type="button" data-suite="sd35_joint" aria-pressed="false">SD3.5-M Joint (300it)</button>
+            </div>
+          </div>
+
+          <div class="chart-svg-box" id="benchSvgBox"></div>
+          <div class="legend" id="benchLegend"></div>
+
+          <div class="table-scroll">
+            <table class="pub-table" id="benchTable"></table>
+          </div>
+          <div class="table-hint" id="benchPinHint" data-zh="提示：点击表格任意一行基线，即可在上方图表中固定高亮该基线与 FlowPPO 的逐指标差值。">Tip: Click any baseline row above to spotlight it head-to-head against FlowPPO across all 7 evaluators.</div>
+        </div>
+      </section>
+
+      <!-- Section: Interactive Prefix Drift Time-Scrubber -->
+      <section class="article-section" id="prefix">
+        <h2 data-zh="消除共享参数前缀漂移，节省 68% 训练算力">Fixing shared-parameter prefix drift at 68% lower compute</h2>
+        <p data-zh="由于 LoRA 权重在所有去噪步之间共享，在冻结锚点 <code>x̄<sub>k</sub></code> 上连续多步更新会改变前序步 <code>0…k−1</code> 的速度预测：冻结 8 步前缀在缓存延续上虚涨，但真实全轨迹再生反而退化（<code>r = 0.09</code>）。将其拆为 4 个两步在线微组同步后，默认后段锚点正再生率跃升至 72.5%–75.6%（<code>r ∈ [0.63, 0.72]</code>），DrawBench PickScore 提升最高 2.8%、CLIPScore 提升 10.4%，并以少 68% 的算力追平全批量重采样。">
+          Because LoRA adapters are shared across every denoising step, repeated updates on cached states <code>x̄<sub>k</sub></code> warp earlier steps <code>0…k−1</code>. Under frozen 8-step prefixes, cached continuations improve while full-ODE regeneration from noise degrades with near-zero rank correlation (<code>r = 0.09</code>). Partitioning the same budget into 4 two-step online micro-groups lifts positive regeneration to 72.5%–75.6% at default late anchors (<code>r ∈ [0.63, 0.72]</code>), improves DrawBench PickScore by up to 2.8% and CLIPScore by 10.4%, and matches full-batch refresh at 68% lower compute.
+        </p>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <div>
+              <p class="chart-title" data-zh="训练动态时间轴：在线微组同步 vs. 冻结前缀">Interactive training timeline: online micro-group sync vs. frozen prefix</p>
+              <p class="chart-subtitle" data-zh="拖动步数滑块或点击播放，实时回放 SD3.5-M 全程 800 优化步的实测监测曲线与 NFE 构成">Scrub or play across all 21 logged DrawBench checkpoints (0–800 commits) or inspect the DiT NFE breakdown</p>
+            </div>
+          </div>
+
+          <div class="controls">
+            <div class="segmented" id="prefixModeSeg">
+              <button type="button" data-mode="pick" aria-pressed="true">PickScore Curve</button>
+              <button type="button" data-mode="clip" aria-pressed="false">CLIPScore Curve</button>
+              <button type="button" data-mode="nfe" aria-pressed="false" data-zh="DiT NFE 构成">DiT NFE Breakdown</button>
+            </div>
+          </div>
+
+          <div class="chart-svg-box" id="prefixSvgBox"></div>
+          <div class="legend" id="prefixLegend"></div>
+
+          <div class="range-bar" id="prefixScrubBar">
+            <button type="button" class="mini-btn" id="prefixPlayBtn">▶ Play</button>
+            <label>
+              <span data-zh="优化步">Step</span>
+              <input id="prefixStepSlider" type="range" min="0" max="20" step="1" value="20" />
+              <code id="prefixStepVal">800</code>
+            </label>
+            <span class="metric-pill cobalt" id="prefixOursVal">Online Sync: <b>25.55</b></span>
+            <span class="metric-pill warn" id="prefixFrozenVal">Frozen: <b>25.00</b></span>
+            <span class="metric-pill good" id="prefixGapVal">Gain: <b>+2.2%</b></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: Mechanism Lab & Live Proposition 1 -->
+      <section class="article-section" id="mechanisms">
+        <h2 data-zh="逐坐标双裁剪为何能推进 KL 帕累托前沿？">Why coordinatewise dual clipping advances the KL frontier</h2>
+        <p data-zh="固定相同的终端梯度探针、前向延续奖励与微组刷新机制，在 SD3.5-M PickScore 上逐项剥离机制并将 KL 预算扩大 7 倍。二次目标（Winner-MSE 与 Linear-KL）在第二步产生正交回拉并在大 KL 下令未见指标 HPSv3 暴跌 40.5%，而 FlowPPO 凭借零参考 Hessian 与前景高对比轮廓 top 0.25% 离群截断保持单调收益与 0.0% 梯度尖峰。">
+          Holding proposals, continuations, and online refresh fixed, every component contributes measurable gains. Under a 7× matched-KL budget expansion, quadratic objectives (Winner-MSE and Linear-KL) collapse by up to <strong>−40.5%</strong> on held-out HPSv3 due to orthogonal second-step drag, whereas FlowPPO improves both target and held-out metrics with <strong>0.0% gradient spikes</strong>.
+        </p>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <div>
+              <p class="chart-title" data-zh="机制消融、Proposition 1 实时探针与 7× KL 扩展">Ablation staircase, Proposition 1 live explorer &amp; 7× KL scaling</p>
+              <p class="chart-subtitle" data-zh="点击任意消融行查看失效机理；在双裁剪曲线上移动鼠标可实时读取三种目标的局部梯度">Click any ablation row to inspect its failure mode, sweep the cursor over Proposition 1 to probe exact gradients, or check 7× KL scaling</p>
+            </div>
+          </div>
+
+          <div class="controls">
+            <div class="segmented" id="mechTabSeg">
+              <button type="button" data-tab="staircase" aria-pressed="true" data-zh="10 组消融阶梯">10-Run Ablation Staircase</button>
+              <button type="button" data-tab="prop1" aria-pressed="false" data-zh="Proposition 1 交互曲线">Prop. 1 Live Dual-Clip</button>
+              <button type="button" data-tab="kl7x" aria-pressed="false" data-zh="7× KL 扩展与稳定性">7× KL Scaling &amp; Stability</button>
+            </div>
+          </div>
+
+          <div id="mechStaircasePane">
+            <div class="chart-svg-box" id="staircaseSvgBox"></div>
+            <div class="diag-strip" id="staircaseDiag">
+              <span><strong>FlowPPO (Full system):</strong> EMA PickScore 25.64 (+15.7% over 0-step local proxy; matches grid-searched s² within 0.1%).</span>
+              <span class="metric-pill cobalt">Click any row above</span>
+            </div>
+          </div>
+
+          <div id="mechProp1Pane" hidden>
+            <div class="controls" style="margin-bottom:10px;">
+              <button type="button" class="mini-btn secondary prop-preset" data-p="1.35" data-e="0.25" data-d="3.0">Default (ε=0.25, d=3)</button>
+              <button type="button" class="mini-btn secondary prop-preset" data-p="2.10" data-e="0.20" data-d="2.5">High-Contrast Contour Tail</button>
+              <button type="button" class="mini-btn secondary prop-preset" data-p="1.80" data-e="0.50" data-d="5.0">Loose Clipping (Near Unclipped)</button>
+            </div>
+            <div class="chart-svg-box" id="prop1SvgBox"></div>
+            <div class="range-bar">
+              <label>B|u<sub>j</sub>|/s<sub>k</sub> <input id="slProbe" type="range" min="0.4" max="2.4" step="0.05" value="1.35" /><code id="valProbe">1.35</code></label>
+              <label>ε<sub>clip</sub> <input id="slEps" type="range" min="0.10" max="0.50" step="0.05" value="0.25" /><code id="valEps">0.25</code></label>
+              <label>d<sub>dual</sub> <input id="slDual" type="range" min="1.5" max="5.0" step="0.5" value="3.0" /><code id="valDual">3.0</code></label>
+              <span class="metric-pill good" id="roHess">∇²L|<sub>μ̄</sub> = <b>0.000</b></span>
+              <span class="metric-pill cobalt" id="roProbeCursor">Hover curve to probe δ/s<sub>k</sub></span>
+            </div>
+          </div>
+
+          <div id="mechKlPane" hidden>
+            <div class="chart-svg-box" id="kl7xSvgBox"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: Zero-Shot Transfer & Human Preference -->
+      <section class="article-section" id="transfer">
+        <h2 data-zh="真对齐还是刷分？组合推理、OCR 与双盲人类评测验证">Genuine visual alignment verified on unseen benchmarks &amp; human raters</h2>
+        <p data-zh="PickScore 专家模型在未见评测器（HPSv3 +10.2% / +8.6%）、500 条独立 HPDv2 提示词、553 条 Z-Image GenEval（FlowPPO 是唯一超越 74.1% 基座的对齐模型，整体 75.2%，较 OPSD v2 的 73.5% 高 +1.7 pp；亮点子项双目标 +3.5 pp、颜色 +7.7 pp、属性绑定 +12.8 pp）与 DrawBench OCR（+12.6 pp / +11.4 pp）上实现显著零样本迁移；200 条提示词双盲人类评测（每对 3 位拥有 STEM 本科学位的独立评审，Fleiss' <code>κ ≥ 0.66</code>）在 PickScore 专家上胜负比全面超过 <strong>3.0×</strong>。">
+          Evaluated zero-shot without retraining, PickScore-aligned FlowPPO improves held-out perceptual evaluators (HPSv3 +10.2%/+8.6%), 500 disjoint HPDv2 prompts, and Z-Image-Turbo Mask2Former GenEval (where FlowPPO is the only aligned model surpassing the 74.1% base at 75.2% overall, +1.7 pp over DiffusionOPSD v2 at 73.5%, driven by the highlighted two-object +3.5 pp, color +7.7 pp, and color-attribution +12.8 pp sub-tasks), plus DrawBench OCR (+12.6 pp / +11.4 pp). In 200-prompt double-blind human studies (3 independent raters holding STEM bachelor's degrees per pair, Fleiss' <code>κ ≥ 0.66</code>), FlowPPO exceeds a <strong>three-to-one win-to-loss ratio</strong> on PickScore specialists.
+        </p>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <div>
+              <p class="chart-title" data-zh="双盲人类偏好胜率与零样本 GenEval / OCR 迁移">Double-blind human preference &amp; zero-shot GenEval / OCR</p>
+              <p class="chart-subtitle" data-zh="悬停任意条形查看胜/平/负精确百分比与胜负比">Hover any bar for exact Win / Tie / Loss breakdown or percentage-point gains over DiffusionOPSD v2</p>
+            </div>
+          </div>
+
+          <div class="controls">
+            <div class="segmented" id="transferTabSeg">
+              <button type="button" data-tab="human" aria-pressed="true" data-zh="双盲人工评测 (4×3)">Double-Blind Human Study (4×3)</button>
+              <button type="button" data-tab="zi_comp" aria-pressed="false">Z-Image GenEval</button>
+              <button type="button" data-tab="sd35_comp" aria-pressed="false">DrawBench Text OCR</button>
+            </div>
+          </div>
+
+          <div class="chart-svg-box" id="transferSvgBox"></div>
+          <div class="legend" id="transferLegend"></div>
+        </div>
+      </section>
+
+      <!-- Section: Upgraded Qualitative Studio with 2.2x Loupe Magnifier -->
+      <section class="article-section" id="examples">
+        <h2 data-zh="文字渲染、精确计数、空间关系与机制消融逐像素对照">Pixel-level comparisons on OCR, counting, spatial layout &amp; ablations</h2>
+        <p data-zh="选择下方任意锁种子 DrawBench 提示词，拖动卷帘实时对比基线与 FlowPPO，开启 <strong>2.2× 放大镜</strong> 悬停细看文字与边缘纹理，或切换为全方法同屏并排检视。">
+          Select any locked-seed DrawBench prompt below to scrub the split curtain, enable the <strong>2.2× Magnifier Loupe</strong> to inspect fine OCR lettering and textures pixel-for-pixel, or switch to the <strong>All-Methods Strip</strong>.
+        </p>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <div>
+              <p class="chart-title" data-zh="逐像素画质检视台">Interactive qualitative comparison studio</p>
+              <p class="chart-subtitle" data-zh="支持拖动卷帘、悬停 2.2× 放大镜、方向键 ←/→ 切换与点击放大">Drag divider, toggle 2.2× dual-split magnifier, use ←/→ keys, or click any strip tile to zoom</p>
+            </div>
+            <div class="segmented" id="qualViewSeg">
+              <button type="button" data-mode="curtain" aria-pressed="true" data-zh="卷帘对照">Split Curtain</button>
+              <button type="button" data-mode="strip" aria-pressed="false" data-zh="全方法同屏">All-Methods Strip</button>
+            </div>
+          </div>
+
+          <div class="qual-prompt-strip" id="qualPromptStrip"></div>
+
+          <!-- Curtain View with Dual-Split 2.2x Loupe -->
+          <div class="curtain-grid" id="qualCurtainPane">
+            <div class="compare-stage" id="compareStage" tabindex="0" aria-label="Before and after image comparison slider">
+              <img id="imgBefore" src="" alt="Baseline generation" />
+              <div class="compare-after-wrap" id="afterWrap">
+                <img id="imgAfter" src="" alt="FlowPPO generation" />
+              </div>
+              <div class="compare-divider" id="compareDivider"><div class="compare-knob">↔</div></div>
+              <div class="loupe" id="loupe" hidden>
+                <div class="loupe-layer" id="loupeBefore"></div>
+                <div class="loupe-layer" id="loupeAfter"></div>
+                <div class="loupe-divider" id="loupeDivider"></div>
+              </div>
+              <span class="stage-tag left" id="badgeBefore">OPSD v2</span>
+              <span class="stage-tag right">FlowPPO</span>
+            </div>
+            <div class="qual-info">
+              <div class="qi-meta" id="qiBackbone"></div>
+              <p class="qi-prompt" id="qiPrompt"></p>
+              <div class="qi-diff" id="qiDiff"></div>
+              <div style="font:600 12px/1 var(--sans);color:var(--muted);margin-bottom:8px;" data-zh="左侧对比基线">Compare left side against</div>
+              <div class="segmented" id="qualBaseSeg"></div>
+              <div class="loupe-toggle-row">
+                <button type="button" class="mini-btn secondary" id="loupeToggleBtn" aria-pressed="false" data-zh="🔍 开启 2.2× 放大镜">🔍 2.2× Loupe: Off</button>
+                <button type="button" class="mini-btn secondary" id="prevCaseBtn">← Prev</button>
+                <button type="button" class="mini-btn secondary" id="nextCaseBtn">Next →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- All-Methods Strip View -->
+          <div id="qualStripPane" hidden>
+            <div class="strip-grid" id="qualStripGrid"></div>
+            <p class="figure-caption" id="qualStripCaption"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: Citation -->
+      <section class="article-section" id="citation">
+        <h2 data-zh="引用">Citation</h2>
+
+        <div class="code-box">
+          <div class="code-head">
+            <span>BibTeX</span>
+            <button type="button" class="copy-btn" id="copyBibBtn" data-zh="复制 BibTeX">Copy BibTeX</button>
+          </div>
+          <pre><code id="bibCode">@article{chow2026flowppo,
+  title   = {FlowPPO: Proximal Policy Optimization for Deterministic Flow Models},
+  author  = {Chow, Wei and Zhu, Xiongwei and Kong, Lingdong and Zhang, XiuYu and Duan, Jingxi and Sun, Xian and Wang, Yingshuo and Shen, Qinyi and Liang, Alan and Lu, Dongyue and Dong, Yifei and Fang, Guian and Wu, Shengqiong and Lyu, Jiayi and Qu, Leigang and Chua, Tat-Seng},
+  journal = {arXiv preprint},
+  year    = {2026},
+  url     = {https://github.com/worldbench/FlowPPO}
+}</code></pre>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      FlowPPO · Worldbench · Apache 2.0 ·
+      <a href="https://github.com/worldbench/FlowPPO" target="_blank" rel="noopener">GitHub</a> ·
+      <a href="https://huggingface.co/WeiChow/FlowPPO" target="_blank" rel="noopener">Hugging Face</a>
+    </div>
+  </footer>
+
+  <!-- Floating Tooltip, Toast & Lightbox -->
+  <div class="tip" id="tip" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image viewer">
+    <div class="lightbox-box">
+      <div class="lightbox-img"><img id="lightboxImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" /></div>
+      <div class="lightbox-bar">
+        <span id="lightboxCap"></span>
+        <button type="button" class="copy-btn" id="lightboxClose" style="background:#111418;color:#fff;border-color:#111418;">Close (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

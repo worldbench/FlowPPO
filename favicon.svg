@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="f2a" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="55%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#14b8a6"/>
+    </linearGradient>
+    <linearGradient id="f2b" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <!-- Soft secondary flow ribbon -->
+  <path d="M7 51 C21 51, 27 37, 46 29" fill="none" stroke="url(#f2b)" stroke-width="6.5" stroke-linecap="round" opacity="0.72"/>
+  <!-- Primary bold rectified flow stream -->
+  <path d="M7 36 C24 36, 30 18, 52 15" fill="none" stroke="url(#f2a)" stroke-width="8.5" stroke-linecap="round"/>
+  <!-- Crisp arrowhead -->
+  <path d="M40 7 L56 15 L43 26" fill="none" stroke="#14b8a6" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Sparkle peak dot -->
+  <circle cx="13" cy="19" r="5.2" fill="#f59e0b"/>
+</svg>
