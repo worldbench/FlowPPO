@@ -1,0 +1,39 @@
+# CPU/single-GPU toy smoke configuration (runs end-to-end in <2s without external model downloads)
+model:
+  backbone: toy
+  pretrained_model: toy-rectified-flow
+  num_inference_steps: 5
+  anchor_step: 3
+  resolution: 8
+  guidance_scale: 1.0
+  lora_rank: 4
+  lora_alpha: 8
+  dtype: float32
+
+surrogate:
+  objective: ppo
+  clip_eps: 0.25
+  dual_clip: 3.0
+  probe_radius_ratio: 0.10
+  hutchinson_samples: 8
+  calibrated_variance: null
+  rms_eps: 1.0e-8
+
+schedule:
+  iterations: 3
+  prompts_per_iteration: 16
+  num_micro_groups: 4
+  local_steps_per_group: 2
+  learning_rate: 5.0e-3
+  weight_decay: 1.0e-4
+  adam_betas: [0.9, 0.999]
+  max_grad_norm: 1.0
+  ema_max_decay: 0.9
+  seed: 42
+
+data:
+  reward: toy_quadratic
+  train_prompts: data/sample_prompts/train.txt
+  eval_prompts: data/sample_prompts/drawbench_sample.txt
+  output_dir: outputs/toy_smoke
+  save_every: 3

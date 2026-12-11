@@ -1,0 +1,39 @@
+# Paper preset: 40-step SD3.5-Medium single-reward specialist (Table 1, 100 iterations / 800 commits)
+model:
+  backbone: sd35m
+  pretrained_model: stabilityai/stable-diffusion-3.5-medium
+  num_inference_steps: 40
+  anchor_step: 35
+  resolution: 512
+  guidance_scale: 1.0
+  lora_rank: 32
+  lora_alpha: 64
+  dtype: bfloat16
+
+surrogate:
+  objective: ppo
+  clip_eps: 0.25
+  dual_clip: 3.0
+  probe_radius_ratio: 0.10
+  hutchinson_samples: 32
+  calibrated_variance: null
+  rms_eps: 1.0e-8
+
+schedule:
+  iterations: 100
+  prompts_per_iteration: 128
+  num_micro_groups: 4
+  local_steps_per_group: 2
+  learning_rate: 3.0e-4
+  weight_decay: 1.0e-4
+  adam_betas: [0.9, 0.999]
+  max_grad_norm: 1.0
+  ema_max_decay: 0.9
+  seed: 260927
+
+data:
+  reward: pickscore
+  train_prompts: data/sample_prompts/train.txt
+  eval_prompts: data/sample_prompts/drawbench_sample.txt
+  output_dir: outputs/sd35m_pickscore
+  save_every: 20

@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flowppo"
+version = "0.1.0"
+description = "FlowPPO: Proximal Policy Optimization for Deterministic Flow Models"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+dependencies = [
+  "numpy>=1.24",
+  "pillow>=10.0",
+  "pyyaml>=6.0",
+  "torch>=2.2",
+]
+
+[project.optional-dependencies]
+models = [
+  "accelerate>=1.0",
+  "diffusers>=0.33",
+  "huggingface-hub>=0.26",
+  "peft>=0.13",
+  "safetensors>=0.4",
+  "sentencepiece>=0.2",
+  "transformers>=4.46",
+]
+rewards = [
+  "hpsv2>=1.2.0",
+  "open-clip-torch>=2.24",
+  "torchvision>=0.17",
+]
+dev = [
+  "pytest>=8.0",
+]
+all = [
+  "flowppo[models,rewards,dev]",
+]
+
+[project.urls]
+Homepage = "https://worldbench.github.io/FlowPPO/"
+Repository = "https://github.com/worldbench/FlowPPO"
+Checkpoints = "https://huggingface.co/WeiChow/FlowPPO"
+
+[project.scripts]
+flowppo-train = "flowppo.cli.train:main"
+flowppo-infer = "flowppo.cli.infer:main"
+flowppo-eval = "flowppo.cli.evaluate:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["flowppo*"]
