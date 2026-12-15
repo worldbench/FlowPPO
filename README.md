@@ -5,6 +5,9 @@
 **Critic-free policy optimization of deterministic rectified-flow generators in clean-prediction space**
 
 <p align="center">
+  <a href="https://arxiv.org/abs/2612.19828">
+    <img src="https://img.shields.io/badge/arXiv-2612.19828-B31B1B?style=for-the-badge&logo=arxiv&logoColor=white" alt="arXiv">
+  </a>
   <a href="https://worldbench.github.io/FlowPPO/">
     <img src="https://img.shields.io/badge/%F0%9F%8C%90%20Project%20Page-FlowPPO-2563EB?style=for-the-badge" alt="Project Page">
   </a>
@@ -24,7 +27,7 @@
 
 ---
 
-🔥 **News:** Released the official **FlowPPO** training, inference, and evaluation package together with all **7** reward-specific rank-32 EMA PEFT LoRA checkpoints for `Tongyi-MAI/Z-Image-Turbo` ($1024^2$, 9-step deterministic ODE) at [`WeiChow/FlowPPO`](https://huggingface.co/WeiChow/FlowPPO).
+🔥 **News:** Released our [paper (`arXiv:2612.19828`)](https://arxiv.org/abs/2612.19828), the official **FlowPPO** training, inference, and evaluation package, and all **7** reward-specific rank-32 EMA PEFT LoRA checkpoints for `Tongyi-MAI/Z-Image-Turbo` ($1024^2$, 9-step deterministic ODE) at [`WeiChow/FlowPPO`](https://huggingface.co/WeiChow/FlowPPO).
 
 ## 📌 Abstract
 
@@ -407,9 +410,9 @@ If you find FlowPPO useful in your research, please cite:
 @article{chow2026flowppo,
   title   = {FlowPPO: Proximal Policy Optimization for Deterministic Flow Models},
   author  = {Chow, Wei and Zhu, Xiongwei and Kong, Lingdong and Zhang, XiuYu and Duan, Jingxi and Sun, Xian and Wang, Yingshuo and Shen, Qinyi and Liang, Alan and Lu, Dongyue and Dong, Yifei and Fang, Guian and Wu, Shengqiong and Lyu, Jiayi and Qu, Leigang and Chua, Tat-Seng},
-  journal = {arXiv preprint},
+  journal = {arXiv preprint arXiv:2612.19828},
   year    = {2026},
-  url     = {https://github.com/worldbench/FlowPPO}
+  url     = {https://arxiv.org/abs/2612.19828}
 }
 ```
 
